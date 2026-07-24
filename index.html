@@ -108,17 +108,21 @@
             </div>
 
             <div class="range-box">
+              <div class="panel-header">
+                <h2>Repeated Days</h2>
+                <p>Use one set of hours and rates to generate daily entries for a multi-day assignment.</p>
+              </div>
               <label class="checkbox">
                 <input id="bulk_add" name="bulk_add" type="checkbox" />
-                <span>Quick-add repeated daily entries across a date range</span>
+                <span>Apply this same entry to multiple work days</span>
               </label>
               <div id="bulk-fields" class="field-grid compact is-hidden">
                 <label>
-                  <span>Range start</span>
+                  <span>First work day</span>
                   <input id="range_start" name="range_start" type="date" />
                 </label>
                 <label>
-                  <span>Range end</span>
+                  <span>Last work day</span>
                   <input id="range_end" name="range_end" type="date" />
                 </label>
                 <label>
@@ -128,6 +132,9 @@
                     <option value="true">All days</option>
                   </select>
                 </label>
+                <div class="wide sync-note">
+                  Example: if you are on one site for 10 days and the hours are the same each day, fill the form once, check this box, and the app will generate one daily entry for each day in the range.
+                </div>
               </div>
             </div>
 

@@ -648,7 +648,24 @@ function syncOvertimeModeUI() {
 }
 
 function syncBulkUI() {
-  els.bulkFields.classList.toggle("is-hidden", !document.querySelector("#bulk_add").checked);
+  const isBulkMode = document.querySelector("#bulk_add").checked;
+  els.bulkFields.classList.toggle("is-hidden", !isBulkMode);
+  if (!isBulkMode) {
+    return;
+  }
+
+  const tripStartDate = document.querySelector("#trip_start_date").value;
+  const tripEndDate = document.querySelector("#trip_end_date").value;
+  const rangeStart = document.querySelector("#range_start");
+  const rangeEnd = document.querySelector("#range_end");
+
+  if (tripStartDate && !rangeStart.value) {
+    rangeStart.value = tripStartDate;
+  }
+
+  if (tripEndDate && !rangeEnd.value) {
+    rangeEnd.value = tripEndDate;
+  }
 }
 
 function persistEntries() {
