@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TravelTracker | Multi-State Work Log</title>
+    <meta
+      name="description"
+      content="Track multi-state work travel, estimate state-level income, and maintain CPA-friendly CSV records."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./assets/styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">TravelTracker</p>
+          <h1>Track multi-state work income with a clean CPA-ready trail.</h1>
+          <p class="hero-text">
+            Log daily work by state, customer, and trip. Review estimated wages by
+            quarter, then export or sync your CSV back into the repo for long-term records.
+          </p>
+        </div>
+        <div class="hero-panel">
+          <div class="hero-stat">
+            <span>Persistence model</span>
+            <strong>Local-first + repo CSV sync</strong>
+          </div>
+          <div class="hero-stat">
+            <span>Canonical file</span>
+            <strong><code>data/travel-log.csv</code></strong>
+          </div>
+          <div class="hero-stat">
+            <span>Deployment</span>
+            <strong>Static GitHub Pages</strong>
+          </div>
+        </div>
+      </header>
+
+      <main class="layout">
+        <section class="panel sticky-panel">
+          <div class="panel-header">
+            <h2>Add Entries</h2>
+            <p>Create a single work log or generate repeated daily entries for a date range.</p>
+          </div>
+
+          <form id="entry-form" class="stack">
+            <input type="hidden" id="editing-entry-id" />
+
+            <div class="field-grid">
+              <label>
+                <span>State</span>
+                <input id="state" name="state" maxlength="2" placeholder="CA" required />
+              </label>
+              <label>
+                <span>Customer</span>
+                <input id="customer" name="customer" placeholder="Acme Refining" required />
+              </label>
+              <label>
+                <span>Project / Site</span>
+                <input id="project_name" name="project_name" placeholder="Bakersfield Turnaround" required />
+              </label>
+              <label>
+                <span>Trip start date</span>
+                <input id="trip_start_date" name="trip_start_date" type="date" required />
+              </label>
+              <label>
+                <span>Trip end date</span>
+                <input id="trip_end_date" name="trip_end_date" type="date" required />
+              </label>
+              <label>
+                <span>Work date</span>
+                <input id="work_date" name="work_date" type="date" />
+              </label>
+              <label>
+                <span>Hours worked</span>
+                <input id="hours_worked" name="hours_worked" type="number" min="0" max="24" step="0.25" required />
+              </label>
+              <label>
+                <span>Regular hourly rate</span>
+                <input id="regular_rate" name="regular_rate" type="number" min="0" step="0.01" required />
+              </label>
+              <label>
+                <span>Overtime input</span>
+                <select id="overtime_mode" name="overtime_mode">
+                  <option value="multiplier">Base rate + multiplier</option>
+                  <option value="direct">Direct overtime rate</option>
+                </select>
+              </label>
+              <label id="overtime-multiplier-field">
+                <span>Overtime multiplier</span>
+                <input id="overtime_multiplier" name="overtime_multiplier" type="number" min="1" step="0.05" value="1.5" />
+              </label>
+              <label id="overtime-rate-field" class="is-hidden">
+                <span>Direct overtime rate</span>
+                <input id="overtime_rate" name="overtime_rate" type="number" min="0" step="0.01" />
+              </label>
+              <label class="wide">
+                <span>Notes</span>
+                <textarea id="notes" name="notes" rows="3" placeholder="Optional notes for payroll, client rules, or job context"></textarea>
+              </label>
+            </div>
+
+            <div class="range-box">
+              <label class="checkbox">
+                <input id="bulk_add" name="bulk_add" type="checkbox" />
+                <span>Quick-add repeated daily entries across a date range</span>
+              </label>
+              <div id="bulk-fields" class="field-grid compact is-hidden">
+                <label>
+                  <span>Range start</span>
+                  <input id="range_start" name="range_start" type="date" />
+                </label>
+                <label>
+                  <span>Range end</span>
+                  <input id="range_end" name="range_end" type="date" />
+                </label>
+                <label>
+                  <span>Include weekends</span>
+                  <select id="include_weekends" name="include_weekends">
+                    <option value="false">Weekdays only</option>
+                    <option value="true">All days</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="button primary">Save entry</button>
+              <button type="button" class="button ghost" id="reset-form">Clear form</button>
+            </div>
+          </form>
+
+          <section class="settings-card">
+            <div class="panel-header">
+              <h2>Assumptions</h2>
+              <p>Keep calculation logic easy to audit and adjust later.</p>
+            </div>
+            <form id="settings-form" class="field-grid compact">
+              <label>
+                <span>Daily regular-hour threshold</span>
+                <input id="daily_regular_hours_limit" type="number" min="0" max="24" step="0.25" />
+              </label>
+              <label>
+                <span>Default overtime multiplier</span>
+                <input id="default_overtime_multiplier" type="number" min="1" step="0.05" />
+              </label>
+              <label>
+                <span>Currency</span>
+                <select id="currency_code">
+                  <option value="USD">USD</option>
+                </select>
+              </label>
+              <div class="wide settings-note">
+                Overtime is estimated as hours above the daily regular threshold. This is a planning tool, not a payroll or tax filing engine.
+              </div>
+              <button type="submit" class="button secondary">Save settings</button>
+            </form>
+          </section>
+
+          <section class="sync-card">
+            <div class="panel-header">
+              <h2>CSV Workflow</h2>
+              <p>Use the browser for day-to-day entry, then sync the repo CSV when you want a committed record.</p>
+            </div>
+            <div class="sync-actions">
+              <button id="export-csv" class="button secondary" type="button">Export full CSV</button>
+              <button id="export-summary" class="button ghost" type="button">Export CPA summary CSV</button>
+              <label class="button ghost file-button">
+                Import CSV
+                <input id="import-csv" type="file" accept=".csv,text/csv" />
+              </label>
+              <button id="load-repo-data" class="button ghost" type="button">Reload repo CSV</button>
+            </div>
+            <p class="sync-note">
+              After exporting, run <code>python3 scripts/sync_repo_csv.py --input /path/to/export.csv</code> to update the canonical repo file.
+            </p>
+          </section>
+        </section>
+
+        <section class="content-column">
+          <section class="panel">
+            <div class="panel-header">
+              <h2>Filters</h2>
+              <p>Narrow the dashboard, entry table, and CPA summary together.</p>
+            </div>
+            <form id="filter-form" class="field-grid compact">
+              <label>
+                <span>State</span>
+                <select id="filter-state">
+                  <option value="">All states</option>
+                </select>
+              </label>
+              <label>
+                <span>Quarter</span>
+                <select id="filter-quarter">
+                  <option value="">All quarters</option>
+                </select>
+              </label>
+              <label>
+                <span>Customer</span>
+                <select id="filter-customer">
+                  <option value="">All customers</option>
+                </select>
+              </label>
+              <label>
+                <span>From date</span>
+                <input id="filter-start" type="date" />
+              </label>
+              <label>
+                <span>To date</span>
+                <input id="filter-end" type="date" />
+              </label>
+              <div class="filter-actions">
+                <button type="button" class="button ghost" id="clear-filters">Reset filters</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="metrics-grid" id="metrics-grid"></section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <h2>Dashboard</h2>
+              <p>Estimated totals across the currently filtered entries.</p>
+            </div>
+            <div class="dashboard-grid">
+              <div class="subpanel">
+                <div class="subpanel-header">
+                  <h3>Income by state</h3>
+                </div>
+                <div id="state-summary"></div>
+              </div>
+              <div class="subpanel">
+                <div class="subpanel-header">
+                  <h3>Income by quarter</h3>
+                </div>
+                <div id="quarter-summary"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <h2>Entry Table</h2>
+              <p>Review every daily entry with rates, overtime, and gross pay calculations.</p>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Work date</th>
+                    <th>State</th>
+                    <th>Customer</th>
+                    <th>Project</th>
+                    <th>Hours</th>
+                    <th>Regular</th>
+                    <th>OT</th>
+                    <th>Regular rate</th>
+                    <th>OT rate</th>
+                    <th>Gross pay</th>
+                    <th>Trip ID</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="entries-table-body"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <h2>Quarterly CPA Summary</h2>
+              <p>Quarter-focused handoff totals by state and customer.</p>
+            </div>
+            <div id="cpa-summary"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <h2>Calculation Notes</h2>
+            </div>
+            <ul class="notes-list">
+              <li>Regular hours are the smaller of hours worked and the daily regular-hour threshold.</li>
+              <li>Overtime hours are any hours above that threshold on a given work date.</li>
+              <li>Trip gross pay is the sum of all daily entries sharing the same trip ID.</li>
+              <li>Quarter is derived from work date using calendar quarters.</li>
+              <li>The repo CSV is the canonical audit file; browser storage is your working copy between syncs.</li>
+            </ul>
+          </section>
+        </section>
+      </main>
+    </div>
+
+    <template id="empty-state-template">
+      <div class="empty-state">No matching entries yet.</div>
+    </template>
+
+    <script type="module" src="./assets/app.js"></script>
+  </body>
+  </html>
