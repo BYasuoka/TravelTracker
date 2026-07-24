@@ -177,6 +177,7 @@
                 <input id="import-csv" type="file" accept=".csv,text/csv" />
               </label>
               <button id="load-repo-data" class="button ghost" type="button">Reload repo CSV</button>
+              <button id="clear-all-entries" class="button ghost danger-button" type="button">Clear all entries</button>
             </div>
             <p class="sync-note">
               After exporting, run <code>python3 scripts/sync_repo_csv.py --input /path/to/export.csv</code> to update the canonical repo file.
@@ -251,6 +252,7 @@
               <h2>Entry Table</h2>
               <p>Review every daily entry with rates, overtime, and gross pay calculations.</p>
             </div>
+            <div id="mobile-entry-cards" class="mobile-entry-cards"></div>
             <div class="table-wrap">
               <table>
                 <thead>

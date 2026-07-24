@@ -59,7 +59,7 @@ TravelTracker/
 - Quarterly CPA summary section
 - CSV import and export
 - Quick-add repeated daily entries across a date range
-- Seed sample data for immediate use
+- Fresh installs start empty so the tracker is ready for real use right away
 
 ## CSV schema
 
@@ -92,7 +92,7 @@ Then open:
 http://localhost:4173
 ```
 
-On first load, the app will read `data/travel-log.csv`. If that file only has headers, it falls back to `data/travel-log.sample.csv`.
+On first load, the app reads `data/travel-log.csv`. If that file only has headers, the app starts empty.
 
 ## Day-to-day workflow
 

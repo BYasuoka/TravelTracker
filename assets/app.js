@@ -1,8 +1,6 @@
 const STORAGE_KEY = "travelTracker.entries.v1";
 const SETTINGS_KEY = "travelTracker.settings.v1";
 const CANONICAL_CSV_PATH = "./data/travel-log.csv";
-const SAMPLE_CSV_PATH = "./data/travel-log.sample.csv";
-
 const CSV_COLUMNS = [
   "entry_id",
   "trip_id",
@@ -52,6 +50,8 @@ const els = {
   filterEnd: document.querySelector("#filter-end"),
   importCsv: document.querySelector("#import-csv"),
   loadRepoData: document.querySelector("#load-repo-data"),
+  clearAllEntries: document.querySelector("#clear-all-entries"),
+  mobileEntryCards: document.querySelector("#mobile-entry-cards"),
 };
 
 const state = {
@@ -86,15 +86,12 @@ function bindEvents() {
   document.querySelector("#export-csv").addEventListener("click", exportEntriesCsv);
   document.querySelector("#export-summary").addEventListener("click", exportQuarterlySummaryCsv);
   els.importCsv.addEventListener("change", handleImportCsv);
+  els.clearAllEntries.addEventListener("click", clearAllEntries);
   els.loadRepoData.addEventListener("click", async () => {
     const repoEntries = await loadEntriesFromRepo();
-    if (repoEntries.length) {
-      state.entries = repoEntries;
-      persistEntries();
-      render("Reloaded entries from repo CSV.");
-    } else {
-      renderWarning("The repo CSV only contains headers or could not be loaded.");
-    }
+    state.entries = repoEntries;
+    persistEntries();
+    render(repoEntries.length ? "Reloaded entries from repo CSV." : "Repo CSV is empty. Working copy cleared.");
   });
   document.body.addEventListener("click", handleTableActions);
   syncOvertimeModeUI();
@@ -108,8 +105,7 @@ async function loadInitialEntries() {
     return;
   }
 
-  const repoEntries = await loadEntriesFromRepo();
-  state.entries = repoEntries.length ? repoEntries : await loadSampleEntries();
+  state.entries = await loadEntriesFromRepo();
   persistEntries();
 }
 
@@ -119,16 +115,6 @@ async function loadEntriesFromRepo() {
     if (!response.ok) {
       return [];
     }
-    const csvText = await response.text();
-    return parseCsv(csvText).map(normalizeImportedEntry).filter(Boolean);
-  } catch (_error) {
-    return [];
-  }
-}
-
-async function loadSampleEntries() {
-  try {
-    const response = await fetch(SAMPLE_CSV_PATH, { cache: "no-store" });
     const csvText = await response.text();
     return parseCsv(csvText).map(normalizeImportedEntry).filter(Boolean);
   } catch (_error) {
@@ -315,6 +301,7 @@ function render(statusMessage = "") {
   renderStateSummary(filteredEntries);
   renderQuarterSummary(filteredEntries);
   renderEntriesTable(filteredEntries);
+  renderMobileEntries(filteredEntries);
   renderCpaSummary(filteredEntries);
 }
 
@@ -403,6 +390,48 @@ function renderEntriesTable(entries) {
         </div>
       </td>
     </tr>
+  `).join("");
+}
+
+function renderMobileEntries(entries) {
+  if (!entries.length) {
+    els.mobileEntryCards.innerHTML = emptyStateMarkup();
+    return;
+  }
+
+  const tripGrossMap = new Map();
+  for (const entry of state.entries) {
+    const currentValue = tripGrossMap.get(entry.trip_id) || 0;
+    tripGrossMap.set(entry.trip_id, currentValue + toNumber(entry.gross_pay));
+  }
+
+  els.mobileEntryCards.innerHTML = entries.map((entry) => `
+    <article class="entry-card">
+      <div class="entry-card-header">
+        <div>
+          <h3 class="entry-card-title">${escapeHtml(entry.customer)}</h3>
+          <div class="entry-card-subtitle">${escapeHtml(entry.project_name)} • ${escapeHtml(entry.state)} • ${escapeHtml(entry.work_date)}</div>
+        </div>
+        <div class="entry-card-pay">
+          <span>Daily gross</span>
+          <strong>${formatCurrency(entry.gross_pay)}</strong>
+        </div>
+      </div>
+      <div class="entry-card-grid">
+        <div><span>Hours</span><strong>${formatNumber(entry.hours_worked)}</strong></div>
+        <div><span>Regular / OT</span><strong>${formatNumber(entry.regular_hours)} / ${formatNumber(entry.overtime_hours)}</strong></div>
+        <div><span>Regular rate</span><strong>${formatCurrency(entry.regular_rate)}</strong></div>
+        <div><span>OT rate</span><strong>${formatCurrency(entry.overtime_rate)}</strong></div>
+        <div><span>Trip dates</span><strong>${escapeHtml(entry.trip_start_date)} to ${escapeHtml(entry.trip_end_date)}</strong></div>
+        <div><span>Trip total</span><strong>${formatCurrency(tripGrossMap.get(entry.trip_id) || 0)}</strong></div>
+      </div>
+      ${entry.notes ? `<div class="entry-card-notes">${escapeHtml(entry.notes)}</div>` : ""}
+      <div class="row-actions">
+        <button class="row-link" data-action="edit" data-entry-id="${entry.entry_id}">Edit</button>
+        <button class="row-link" data-action="duplicate" data-entry-id="${entry.entry_id}">Duplicate</button>
+        <button class="row-link" data-action="delete" data-entry-id="${entry.entry_id}">Delete</button>
+      </div>
+    </article>
   `).join("");
 }
 
@@ -574,6 +603,16 @@ function resetEntryForm() {
 function resetFilters() {
   state.filters = { state: "", quarter: "", customer: "", startDate: "", endDate: "" };
   render();
+}
+
+function clearAllEntries() {
+  const confirmed = window.confirm("Clear all currently loaded entries from this browser? This will not change the repo CSV until you sync and commit it.");
+  if (!confirmed) {
+    return;
+  }
+  state.entries = [];
+  persistEntries();
+  render("All browser-stored entries cleared.");
 }
 
 function populateForm(entry, options = {}) {
